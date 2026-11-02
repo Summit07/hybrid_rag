@@ -1,0 +1,15 @@
+
+
+venv
+.venv
+.env
+__pycache__
+
+node_modules
+.next
+.env.local
+.env.example
+frontend-legacy
+sample_files
+tests
+images
