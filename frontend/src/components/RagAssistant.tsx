@@ -36,6 +36,7 @@ export function RagAssistant() {
   const [topK, setTopK] = useState(5);
   const [rrfK, setRrfK] = useState(60);
   const [temperature, setTemperature] = useState(0.2);
+  const [llmProvider, setLlmProvider] = useState<"auto" | "groq" | "openai">("auto");
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [showRawContext, setShowRawContext] = useState(false);
   const [showJevDetails, setShowJevDetails] = useState(false);
@@ -59,6 +60,7 @@ export function RagAssistant() {
         searchType,
         enableJev,
         temperature,
+        llmProvider,
       });
       setResponse(data);
     } catch (err: any) {
@@ -206,7 +208,7 @@ export function RagAssistant() {
 
           {/* Advanced Sliders */}
           {showAdvanced && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3 p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800">
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 pt-3 p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800">
               <div>
                 <div className="flex justify-between text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   <span>Top-K Chunks</span>
@@ -258,6 +260,24 @@ export function RagAssistant() {
                   onChange={(e) => setTemperature(Number(e.target.value))}
                   className="w-full accent-indigo-600 cursor-pointer"
                 />
+              </div>
+
+              <div>
+                <div className="flex justify-between text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  <span>LLM Provider</span>
+                  <span className="font-mono text-indigo-600 dark:text-indigo-400 font-bold uppercase">
+                    {llmProvider}
+                  </span>
+                </div>
+                <select
+                  value={llmProvider}
+                  onChange={(e) => setLlmProvider(e.target.value as any)}
+                  className="w-full text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-2 text-slate-800 dark:text-slate-200 outline-none focus:ring-1 focus:ring-indigo-500 font-medium cursor-pointer"
+                >
+                  <option value="auto">Auto (Groq 1st, OpenAI Fallback)</option>
+                  <option value="groq">Groq (Primary Llama 3.3)</option>
+                  <option value="openai">OpenAI (Fallback GPT-4.1)</option>
+                </select>
               </div>
             </div>
           )}

@@ -15,6 +15,7 @@ import {
   Check,
   RefreshCw,
   Terminal,
+  Zap,
 } from "lucide-react";
 import { api, HealthResponse, ConfigResponse, getApiBaseUrl } from "@/lib/api";
 
@@ -84,8 +85,8 @@ export function SystemHealth() {
         </div>
       </div>
 
-      {/* 4 Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* 5 Metric Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         {/* ChromaDB Status */}
         <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-white/70 dark:bg-slate-900/70 p-5 backdrop-blur-xl shadow-lg shadow-slate-200/10 dark:shadow-black/10">
           <div className="flex items-center justify-between">
@@ -120,7 +121,7 @@ export function SystemHealth() {
               <div className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse" />
             )}
             <span className="text-base font-bold text-slate-900 dark:text-white">
-              {health?.embedding_model_loaded ? "Loaded in Memory" : "Lazy Standby"}
+              {health?.embedding_model_loaded ? "Loaded" : "Lazy Standby"}
             </span>
           </div>
           <p className="text-[11px] text-slate-400 mt-1 font-mono truncate">
@@ -140,14 +141,37 @@ export function SystemHealth() {
             </span>
           </div>
           <p className="text-[11px] text-slate-400 mt-1 font-mono">
-            Across all uploaded documents
+            Across all uploaded docs
           </p>
         </div>
 
-        {/* OpenAI Credentials */}
+        {/* Groq Credentials (Primary) */}
+        <div className="rounded-3xl border border-indigo-200/80 dark:border-indigo-800/80 bg-gradient-to-br from-indigo-50/50 to-purple-50/50 dark:from-indigo-950/30 dark:to-purple-950/30 p-5 backdrop-blur-xl shadow-lg shadow-indigo-200/10 dark:shadow-indigo-950/20">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-1">
+              <Zap className="w-3.5 h-3.5 text-amber-500" /> Groq (Primary)
+            </span>
+            <Key className="w-4 h-4 text-indigo-500" />
+          </div>
+          <div className="mt-3 flex items-center space-x-2">
+            {health?.groq_configured ? (
+              <CheckCircle2 className="w-5 h-5 text-emerald-500" />
+            ) : (
+              <XCircle className="w-5 h-5 text-amber-500" />
+            )}
+            <span className="text-base font-bold text-slate-900 dark:text-white">
+              {health?.groq_configured ? "Active" : "Unset in .env"}
+            </span>
+          </div>
+          <p className="text-[11px] text-indigo-600/80 dark:text-indigo-300/80 mt-1 font-mono truncate">
+            {config?.groq_model || "llama-3.3-70b-versatile"}
+          </p>
+        </div>
+
+        {/* OpenAI Credentials (Fallback) */}
         <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-white/70 dark:bg-slate-900/70 p-5 backdrop-blur-xl shadow-lg shadow-slate-200/10 dark:shadow-black/10">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">OpenAI API Key</span>
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">OpenAI (Fallback)</span>
             <Key className="w-4 h-4 text-pink-500" />
           </div>
           <div className="mt-3 flex items-center space-x-2">
@@ -157,11 +181,11 @@ export function SystemHealth() {
               <XCircle className="w-5 h-5 text-amber-500" />
             )}
             <span className="text-base font-bold text-slate-900 dark:text-white">
-              {health?.openai_configured ? "Configured" : "Missing / Default"}
+              {health?.openai_configured ? "Configured" : "Missing / Fallback"}
             </span>
           </div>
-          <p className="text-[11px] text-slate-400 mt-1 font-mono">
-            Model: {config?.openai_model || "gpt-4.1-mini"}
+          <p className="text-[11px] text-slate-400 mt-1 font-mono truncate">
+            {config?.openai_model || "gpt-4.1-mini"}
           </p>
         </div>
       </div>
@@ -189,9 +213,24 @@ export function SystemHealth() {
                 <td className="px-4 py-3 font-sans text-slate-500 dark:text-slate-400">OpenAPI Documentation title</td>
               </tr>
               <tr>
+                <td className="px-4 py-3 font-semibold text-slate-900 dark:text-slate-100">Primary LLM Provider</td>
+                <td className="px-4 py-3 text-indigo-600 dark:text-indigo-400 uppercase font-bold">{config?.primary_llm_provider || "groq"}</td>
+                <td className="px-4 py-3 font-sans text-slate-500 dark:text-slate-400">Primary high-speed inference engine (from .env)</td>
+              </tr>
+              <tr>
+                <td className="px-4 py-3 font-semibold text-slate-900 dark:text-slate-100">Groq Model</td>
+                <td className="px-4 py-3 text-indigo-600 dark:text-indigo-400">{config?.groq_model || "llama-3.3-70b-versatile"}</td>
+                <td className="px-4 py-3 font-sans text-slate-500 dark:text-slate-400">LPU ultra-fast primary model</td>
+              </tr>
+              <tr>
+                <td className="px-4 py-3 font-semibold text-slate-900 dark:text-slate-100">Fallback LLM Provider</td>
+                <td className="px-4 py-3 text-indigo-600 dark:text-indigo-400 uppercase font-bold">{config?.fallback_llm_provider || "openai"}</td>
+                <td className="px-4 py-3 font-sans text-slate-500 dark:text-slate-400">Automatic fallback provider if primary fails</td>
+              </tr>
+              <tr>
                 <td className="px-4 py-3 font-semibold text-slate-900 dark:text-slate-100">OpenAI Model</td>
                 <td className="px-4 py-3 text-indigo-600 dark:text-indigo-400">{config?.openai_model}</td>
-                <td className="px-4 py-3 font-sans text-slate-500 dark:text-slate-400">Default LLM for answer synthesis</td>
+                <td className="px-4 py-3 font-sans text-slate-500 dark:text-slate-400">Secondary fallback LLM</td>
               </tr>
               <tr>
                 <td className="px-4 py-3 font-semibold text-slate-900 dark:text-slate-100">Embedding Model</td>

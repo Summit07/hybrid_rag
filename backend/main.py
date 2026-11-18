@@ -56,25 +56,36 @@ async def lifespan(app: FastAPI):
 tags_metadata = [
     {
         "name": "System & Health",
-        "description": "Health checks, vector store status, and system configuration.",
+        "description": "Health checks, vector store status, LLM credentials (Groq primary & OpenAI fallback), and active configuration.",
     },
     {
         "name": "Documents & Indexing",
         "description": (
             "Upload files (.pdf, .docx, .txt, .csv, .xlsx), index raw text snippets, "
-            "list documents and chunks, and manage or reset the index."
+            "inspect indexed chunks, and manage or reset the vector index."
         ),
     },
     {
         "name": "Search & Retrieval",
         "description": (
-            "Execute and compare search methods: BM25 keyword search, ChromaDB dense semantic vector search, "
+            "Execute and compare retrieval methods: BM25 keyword search, ChromaDB dense semantic vector search, "
             "and Reciprocal Rank Fusion (RRF) hybrid search."
         ),
     },
     {
+        "name": "Jev Fast Decision Engine",
+        "description": (
+            "TypeSafe AI System One decision primitives: fast pre-retrieval routing (Choice & Noul) "
+            "to bypass retrieval for greetings or select optimal search strategies in < 1ms, "
+            "and post-retrieval passage gating (Score & Noul) to prune low-utility chunks."
+        ),
+    },
+    {
         "name": "RAG & Question Answering",
-        "description": "End-to-end RAG question answering pipeline using hybrid context and OpenAI LLM.",
+        "description": (
+            "End-to-end RAG question answering pipeline: Jev fast routing -> hybrid context retrieval -> "
+            "Jev passage gating -> dual-tier generative LLM (Groq LPU primary with automatic OpenAI fallback)."
+        ),
     },
 ]
 
@@ -87,6 +98,14 @@ app = FastAPI(
     docs_url="/docs",
     redoc_url="/redoc",
     openapi_url="/openapi.json",
+      
+    contact={
+        "name": "Hybrid RAG Platform Engineering",
+        "url": "http://localhost:8000/docs",
+    },
+    license_info={
+        "name": "MIT License",
+    },
 )
 
 # CORS Configuration

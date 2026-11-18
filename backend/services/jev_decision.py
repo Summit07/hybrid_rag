@@ -77,7 +77,7 @@ class JevDecisionService:
         clean_q = question.strip()
 
         # Check if TypeSafe API is configured
-        if settings.TYPESAFE_API_KEY and HAS_TYPESAFE_SDK:
+        if settings.TYPESAFE_API_KEY and settings.TYPESAFE_API_KEY != "your_typesafe_api_key_here" and HAS_TYPESAFE_SDK:
             try:
                 decision = cls._typesafe_pre_retrieval(clean_q)
                 decision.latency_ms = round((time.perf_counter() - t0) * 1000, 2)
@@ -257,7 +257,7 @@ class JevDecisionService:
             )
 
         # Attempt TypeSafe API if key is present
-        if settings.TYPESAFE_API_KEY and HAS_TYPESAFE_SDK:
+        if settings.TYPESAFE_API_KEY and settings.TYPESAFE_API_KEY != "your_typesafe_api_key_here" and HAS_TYPESAFE_SDK:
             try:
                 decision = cls._typesafe_post_retrieval(clean_q, retrieved_chunks, effective_threshold)
                 decision.latency_ms = round((time.perf_counter() - t0) * 1000, 2)
@@ -310,7 +310,10 @@ class JevDecisionService:
             is_answerable = prob >= threshold and score_level > 0
 
             # Pruning: Filter chunks using top RRF/BM25 scores
-            filtered = [c for c in retrieved_chunks if c.get("rrf_score", 0) > 0 or c.get("bm25_score", 0) > 0 or c.get("semantic_rank") is not None]
+            filtered = [
+                c for c in retrieved_chunks
+                if (c.get("rrf_score") or 0) > 0 or (c.get("bm25_score") or 0) > 0 or c.get("semantic_rank") is not None
+            ]
             if not filtered:
                 filtered = retrieved_chunks[:3]
 
@@ -368,7 +371,8 @@ class JevDecisionService:
             )
 
             # Keep chunk if it has substantial token overlap or technical ID match
-            if overlap_ratio >= 0.25 or has_id or chunk.get("rrf_score", 0) >= 0.025:
+            rrf_val = chunk.get("rrf_score") or 0
+            if overlap_ratio >= 0.25 or has_id or rrf_val >= 0.025:
                 scored_chunks.append(chunk)
 
         # If question asks about pricing but "price", "cost", "$" are nowhere in the chunks:

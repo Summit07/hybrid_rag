@@ -245,8 +245,13 @@ class RAGRequest(BaseModel):
     )
     model: Optional[str] = Field(
         default=None,
-        description="OpenAI model override (e.g. 'gpt-4.1-mini', 'gpt-4o'). Defaults to system config.",
-        example="gpt-4.1-mini"
+        description="LLM model override (e.g. 'llama-3.3-70b-versatile' for Groq or 'gpt-4.1-mini' for OpenAI). Defaults to system config.",
+        example="llama-3.3-70b-versatile"
+    )
+    llm_provider: Optional[Literal["auto", "groq", "openai"]] = Field(
+        default="auto",
+        description="LLM provider selection: 'auto' (Groq primary with OpenAI fallback), 'groq', or 'openai'.",
+        example="auto"
     )
     system_prompt: Optional[str] = Field(
         default=None,
@@ -263,7 +268,11 @@ class RAGResponse(BaseModel):
     )
     evidence: List[SearchResultItem] = Field(..., description="Retrieved chunks ordered by rank")
     sources: List[str] = Field(..., description="List of unique source documents used in context", example=["hybrid_rag_notes.txt"])
-    model_used: str = Field(..., description="OpenAI model used for generation", example="gpt-4.1-mini")
+    model_used: str = Field(
+        ...,
+        description="LLM provider and model used for answer generation (e.g. 'groq/llama-3.3-70b-versatile' or 'openai/gpt-4.1-mini (fallback)')",
+        example="groq/llama-3.3-70b-versatile"
+    )
     context_used: str = Field(..., description="Full formatted prompt context provided to the LLM")
     jev_decision: Optional[JevPipelineDecisionSchema] = Field(
         None,
@@ -281,10 +290,17 @@ class HealthResponse(BaseModel):
     embedding_model_loaded: bool = Field(..., description="Whether embedding model is initialized in memory", example=True)
     total_indexed_chunks: int = Field(..., description="Current number of indexed document chunks", example=42)
     openai_configured: bool = Field(..., description="Whether a valid OpenAI API key is detected", example=True)
+    groq_configured: bool = Field(..., description="Whether a valid Groq API key is detected", example=True)
+    primary_llm_provider: str = Field(..., description="Primary LLM provider configured ('groq' or 'openai')", example="groq")
+    fallback_llm_provider: str = Field(..., description="Fallback LLM provider configured ('openai')", example="openai")
 
 class ConfigResponse(BaseModel):
     api_title: str = Field(..., example="Hybrid RAG API")
     api_version: str = Field(..., example="1.0.0")
+    primary_llm_provider: str = Field(..., example="groq")
+    fallback_llm_provider: str = Field(..., example="openai")
+    groq_model: str = Field(..., example="llama-3.3-70b-versatile")
+    groq_api_key_configured: bool = Field(..., example=True)
     openai_model: str = Field(..., example="gpt-4.1-mini")
     openai_api_key_configured: bool = Field(..., example=True)
     embedding_model: str = Field(..., example="sentence-transformers/all-MiniLM-L6-v2")

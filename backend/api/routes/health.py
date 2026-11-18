@@ -9,7 +9,7 @@ router = APIRouter(tags=["System & Health"])
     "/health",
     response_model=HealthResponse,
     summary="Check API and vector store health",
-    description="Returns the operational status of ChromaDB, Embedding Model, and OpenAI configuration.",
+    description="Returns operational status for ChromaDB, SentenceTransformer embedding engine, and configured LLM providers (Groq primary and OpenAI fallback).",
 )
 def health_check(
     collection=Depends(get_collection),
@@ -24,6 +24,7 @@ def health_check(
 
     embedding_loaded = ServiceContainer._embedding_model is not None
     openai_ok = bool(settings.OPENAI_API_KEY and settings.OPENAI_API_KEY != "your_openai_api_key_here")
+    groq_ok = bool(settings.GROQ_API_KEY and settings.GROQ_API_KEY != "your_groq_api_key_here")
 
     return HealthResponse(
         status="ok" if chroma_ok else "degraded",
@@ -32,20 +33,28 @@ def health_check(
         embedding_model_loaded=embedding_loaded,
         total_indexed_chunks=total_chunks,
         openai_configured=openai_ok,
+        groq_configured=groq_ok,
+        primary_llm_provider=settings.PRIMARY_LLM_PROVIDER,
+        fallback_llm_provider=settings.FALLBACK_LLM_PROVIDER,
     )
 
 @router.get(
     "/config",
     response_model=ConfigResponse,
     summary="Get current server configuration",
-    description="Returns active settings for models, ChromaDB persistence path, chunking parameters, and supported file extensions.",
+    description="Returns active server configuration for primary (Groq) and fallback (OpenAI) LLM providers, ChromaDB persistence path, chunking parameters, Jev decision settings, and supported file extensions.",
 )
 def get_configuration():
     openai_ok = bool(settings.OPENAI_API_KEY and settings.OPENAI_API_KEY != "your_openai_api_key_here")
+    groq_ok = bool(settings.GROQ_API_KEY and settings.GROQ_API_KEY != "your_groq_api_key_here")
     typesafe_ok = bool(settings.TYPESAFE_API_KEY and settings.TYPESAFE_API_KEY != "your_typesafe_api_key_here")
     return ConfigResponse(
         api_title=settings.API_TITLE,
         api_version=settings.API_VERSION,
+        primary_llm_provider=settings.PRIMARY_LLM_PROVIDER,
+        fallback_llm_provider=settings.FALLBACK_LLM_PROVIDER,
+        groq_model=settings.GROQ_MODEL,
+        groq_api_key_configured=groq_ok,
         openai_model=settings.OPENAI_MODEL,
         openai_api_key_configured=openai_ok,
         embedding_model=settings.EMBEDDING_MODEL,

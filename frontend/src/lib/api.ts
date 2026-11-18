@@ -21,11 +21,18 @@ export interface HealthResponse {
   embedding_model_loaded: boolean;
   total_indexed_chunks: number;
   openai_configured: boolean;
+  groq_configured?: boolean;
+  primary_llm_provider?: string;
+  fallback_llm_provider?: string;
 }
 
 export interface ConfigResponse {
   api_title: string;
   api_version: string;
+  primary_llm_provider?: string;
+  fallback_llm_provider?: string;
+  groq_model?: string;
+  groq_api_key_configured?: boolean;
   openai_model: string;
   openai_api_key_configured: boolean;
   embedding_model: string;
@@ -36,6 +43,8 @@ export interface ConfigResponse {
   default_rrf_k: number;
   default_chunk_size: number;
   default_chunk_overlap: number;
+  jev_decision_enabled?: boolean;
+  typesafe_api_configured?: boolean;
 }
 
 export interface SearchResultItem {
@@ -206,6 +215,7 @@ export const api = {
     enableJev?: boolean;
     temperature?: number;
     model?: string;
+    llmProvider?: "auto" | "groq" | "openai";
     systemPrompt?: string;
   }): Promise<RAGResponse> {
     const res = await fetch(`${getApiBaseUrl()}/api/v1/rag/ask`, {
@@ -219,6 +229,7 @@ export const api = {
         enable_jev: params.enableJev ?? true,
         temperature: params.temperature ?? 0.2,
         model: params.model || undefined,
+        llm_provider: params.llmProvider || undefined,
         system_prompt: params.systemPrompt || undefined,
       }),
     });

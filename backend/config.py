@@ -26,25 +26,36 @@ class Settings:
 
     # API Configuration
     API_TITLE: str = "Hybrid RAG API"
-    API_VERSION: str = "1.0.0"
+    API_VERSION: str = "1.2.0"
     API_DESCRIPTION: str = """
-# Hybrid RAG API
+# Hybrid RAG & Fast Decision API
 
-Welcome to the **Hybrid RAG Assistant API**!
+Welcome to the **Production Hybrid RAG & Fast Decision-Making API**!
 
-This API integrates:
-- **BM25 Keyword Search**: Exact match search for technical terms (e.g., `JWT_SECRET_KEY`, identifiers, codes).
-- **Dense Semantic Vector Search (ChromaDB)**: Meaning-based vector retrieval using Sentence Transformers (`all-MiniLM-L6-v2`).
-- **Reciprocal Rank Fusion (RRF)**: Merges sparse BM25 and dense semantic rankings to produce balanced top-k evidence.
-- **OpenAI LLM Generation**: Synthesizes verified answers with verifiable `[Source N]` citations from retrieved context.
+This API couples enterprise-grade hybrid retrieval with **Jev Fast Decision Routing (TypeSafe AI System One)** and **Dual-Tier LLM Synthesis (Groq LPU Primary + OpenAI Fallback)**.
 
 ---
 
-### Key Capabilities:
-- 📄 **Document Indexing**: Upload and index `.pdf`, `.docx`, `.txt`, `.csv`, `.xlsx` files or raw text.
-- 🔍 **Multi-Mode Search**: Test BM25 keyword search, semantic vector search, or hybrid RRF search independently.
-- 🤖 **RAG Q&A**: Ask natural language questions and receive cited answers with retrieved evidence.
-- 📊 **Index Management**: Inspect indexed chunks, view document sources, and reset/delete collections.
+### Core Architecture Components:
+
+1. **Jev Fast Decision Engine (TypeSafe AI System One)**:
+   - **Stage 1 (Pre-Retrieval Routing)**: Evaluates query intent using Jev Choice and Noul primitives. Bypasses retrieval entirely for conversational chit-chat (saving ~1,200 tokens and 100% vector compute), or routes directly to BM25 keyword search for technical identifiers (e.g. `JWT_SECRET_KEY`) or semantic search for conceptual questions.
+   - **Stage 2 (Post-Retrieval Gating)**: Evaluates answerability and relevance scores (0 to 2). Prunes low-utility chunks and fast-exits if evidence is missing, preventing hallucination and unnecessary LLM generation costs.
+
+2. **Hybrid Search & Fusion**:
+   - **BM25 Keyword Search**: Exact match search for technical terms, identifiers, and exact phrases.
+   - **Dense Semantic Vector Search (ChromaDB)**: Meaning-based vector retrieval using Sentence Transformers (`all-MiniLM-L6-v2`).
+   - **Reciprocal Rank Fusion (RRF)**: Merges sparse BM25 and dense semantic rankings using formula `score = 1 / (k + rank)`.
+
+3. **Dual-Tier High-Availability Generative LLM**:
+   - **Primary Provider (Groq LPU)**: Ultra-fast generation using `llama-3.3-70b-versatile` (or `mixtral-8x7b-32768`).
+   - **Fallback Provider (OpenAI)**: Automatic failover to `gpt-4.1-mini` if Groq encounters rate limits, timeouts, or quota limits.
+   - **Strict Grounding**: Synthesizes verified answers with verifiable `[Source N]` citations from retrieved context.
+
+4. **Document Ingestion & Index Management**:
+   - Ingest multi-format documents: `.pdf`, `.docx`, `.txt`, `.csv`, `.xlsx` or raw text snippets.
+   - Configurable chunk size and overlap.
+   - Collection statistics, chunk inspection, and document deletion.
 """
 
     # Server Configuration
@@ -57,13 +68,22 @@ This API integrates:
         if origin.strip()
     ]
 
-    # Model & Storage Configuration
+    # LLM Providers Configuration (Groq as Primary, OpenAI as Fallback)
+    PRIMARY_LLM_PROVIDER: str = os.getenv("PRIMARY_LLM_PROVIDER", "groq").strip().lower()
+    FALLBACK_LLM_PROVIDER: str = os.getenv("FALLBACK_LLM_PROVIDER", "openai").strip().lower()
+
+    # Groq (Primary High-Speed LLM)
+    GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "").strip()
+    GROQ_MODEL: str = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile").strip()
+
+    # OpenAI (Fallback LLM)
     OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "").strip()
     OPENAI_MODEL: str = os.getenv("OPENAI_MODEL", "gpt-4.1-mini").strip()
+
+    # Vector & Storage Configuration
     EMBEDDING_MODEL: str = os.getenv("EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2").strip()
     CHROMA_PATH: str = os.getenv("CHROMA_PATH", DEFAULT_CHROMA_PATH).strip()
     CHROMA_COLLECTION: str = os.getenv("CHROMA_COLLECTION", "hybrid_rag_demo").strip()
-    JWT_SECRET_KEY: str = os.getenv("JWT_SECRET_KEY", "hybrid_rag_secret_jwt_key_change_in_production_2026").strip()
     JWT_SECRET_KEY: str = os.getenv("JWT_SECRET_KEY", "vpro_hybrid_rag_secret_jwt_key_change_in_production_2026").strip()
 
     # RAG & Chunking Defaults
