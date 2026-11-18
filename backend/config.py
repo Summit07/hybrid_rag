@@ -84,7 +84,6 @@ This API couples enterprise-grade hybrid retrieval with **Jev Fast Decision Rout
     EMBEDDING_MODEL: str = os.getenv("EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2").strip()
     CHROMA_PATH: str = os.getenv("CHROMA_PATH", DEFAULT_CHROMA_PATH).strip()
     CHROMA_COLLECTION: str = os.getenv("CHROMA_COLLECTION", "hybrid_rag_demo").strip()
-    JWT_SECRET_KEY: str = os.getenv("JWT_SECRET_KEY", "vpro_hybrid_rag_secret_jwt_key_change_in_production_2026").strip()
 
     # RAG & Chunking Defaults
     DEFAULT_TOP_K: int = int(os.getenv("DEFAULT_TOP_K", "5"))
