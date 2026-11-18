@@ -14,6 +14,10 @@ import {
   Sliders,
   AlertCircle,
   HelpCircle,
+  Zap,
+  Gauge,
+  Coins,
+  Cpu,
 } from "lucide-react";
 import { api, RAGResponse, SearchResultItem } from "@/lib/api";
 
@@ -21,18 +25,20 @@ const PRESET_QUESTIONS = [
   "What is JWT_SECRET_KEY used for?",
   "Explain how BM25 and semantic search work together.",
   "Which course has the highest number of enrolled students?",
-  "What is Reciprocal Rank Fusion (RRF)?",
-  "What is the difference between BM25 and semantic search?",
+  "What is the price of the Hybrid RAG Workshop?",
+  "Hello, what can you do?",
 ];
 
 export function RagAssistant() {
   const [question, setQuestion] = useState("");
-  const [searchType, setSearchType] = useState<"hybrid" | "semantic" | "bm25">("hybrid");
+  const [searchType, setSearchType] = useState<"auto" | "hybrid" | "semantic" | "bm25">("auto");
+  const [enableJev, setEnableJev] = useState(true);
   const [topK, setTopK] = useState(5);
   const [rrfK, setRrfK] = useState(60);
   const [temperature, setTemperature] = useState(0.2);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [showRawContext, setShowRawContext] = useState(false);
+  const [showJevDetails, setShowJevDetails] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -51,6 +57,7 @@ export function RagAssistant() {
         topK,
         rrfK,
         searchType,
+        enableJev,
         temperature,
       });
       setResponse(data);
@@ -139,40 +146,62 @@ export function RagAssistant() {
             <div className="flex items-center space-x-1 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-2xl border border-slate-200 dark:border-slate-700">
               {(
                 [
-                  { id: "hybrid", label: "Hybrid RRF" },
-                  { id: "semantic", label: "Semantic Vector" },
-                  { id: "bm25", label: "BM25 Keyword" },
+                  { id: "auto", label: "Auto (Jev Fast)", icon: Zap },
+                  { id: "hybrid", label: "Hybrid RRF", icon: Layers },
+                  { id: "semantic", label: "Semantic", icon: Sparkles },
+                  { id: "bm25", label: "BM25", icon: FileText },
                 ] as const
-              ).map((mode) => (
-                <button
-                  key={mode.id}
-                  type="button"
-                  onClick={() => setSearchType(mode.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
-                    searchType === mode.id
-                      ? "bg-white dark:bg-indigo-600 text-indigo-700 dark:text-white shadow-sm"
-                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                  }`}
-                >
-                  {mode.label}
-                </button>
-              ))}
+              ).map((mode) => {
+                const IconComponent = mode.icon;
+                return (
+                  <button
+                    key={mode.id}
+                    type="button"
+                    onClick={() => setSearchType(mode.id)}
+                    className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+                      searchType === mode.id
+                        ? "bg-white dark:bg-indigo-600 text-indigo-700 dark:text-white shadow-sm"
+                        : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                    }`}
+                  >
+                    <IconComponent className="w-3.5 h-3.5" />
+                    <span>{mode.label}</span>
+                  </button>
+                );
+              })}
             </div>
 
-            {/* Advanced toggle */}
-            <button
-              type="button"
-              onClick={() => setShowAdvanced(!showAdvanced)}
-              className="text-xs font-semibold flex items-center space-x-1.5 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40"
-            >
-              <Sliders className="w-3.5 h-3.5" />
-              <span>Settings</span>
-              {showAdvanced ? (
-                <ChevronUp className="w-3.5 h-3.5" />
-              ) : (
-                <ChevronDown className="w-3.5 h-3.5" />
-              )}
-            </button>
+            <div className="flex items-center space-x-2">
+              {/* Jev Decision Toggle */}
+              <button
+                type="button"
+                onClick={() => setEnableJev(!enableJev)}
+                className={`flex items-center space-x-1 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
+                  enableJev
+                    ? "bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 shadow-sm"
+                    : "bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500"
+                }`}
+                title="Toggle Jev Fast Decision Engine (TypeSafe AI System One) for fast routing and passage gating"
+              >
+                <Zap className={`w-3.5 h-3.5 ${enableJev ? "text-amber-500 animate-pulse" : "text-slate-400"}`} />
+                <span>Jev Decision: {enableJev ? "ON" : "OFF"}</span>
+              </button>
+
+              {/* Advanced toggle */}
+              <button
+                type="button"
+                onClick={() => setShowAdvanced(!showAdvanced)}
+                className="text-xs font-semibold flex items-center space-x-1.5 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40"
+              >
+                <Sliders className="w-3.5 h-3.5" />
+                <span>Settings</span>
+                {showAdvanced ? (
+                  <ChevronUp className="w-3.5 h-3.5" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5" />
+                )}
+              </button>
+            </div>
           </div>
 
           {/* Advanced Sliders */}
@@ -249,6 +278,101 @@ export function RagAssistant() {
       {/* Answer & Evidence Display */}
       {response && (
         <div className="space-y-6 animate-in fade-in-50 duration-300">
+          {/* Jev Fast Decision Report Card */}
+          {response.jev_decision && (
+            <div className="rounded-3xl border border-amber-200/80 dark:border-amber-900/60 bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-amber-500/5 p-5 backdrop-blur-xl shadow-lg shadow-amber-500/10 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center space-x-2">
+                  <div className="w-7 h-7 rounded-lg bg-amber-500 text-white flex items-center justify-center shadow-md shadow-amber-500/30">
+                    <Zap className="w-4 h-4 fill-white" />
+                  </div>
+                  <div>
+                    <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white flex items-center space-x-1.5">
+                      <span>Jev Fast Decision Engine</span>
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 font-mono font-semibold">
+                        TypeSafe AI System One
+                      </span>
+                    </h4>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Evaluated query intent, routing, and passage gating in sub-second latency before LLM execution
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowJevDetails(!showJevDetails)}
+                  className="text-xs font-semibold text-amber-700 dark:text-amber-300 hover:underline flex items-center space-x-1"
+                >
+                  <span>{showJevDetails ? "Hide Decision Details" : "View Decision Logic"}</span>
+                  {showJevDetails ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                </button>
+              </div>
+
+              {/* Jev Decision Badges Bar */}
+              <div className="flex flex-wrap items-center gap-2 pt-1 font-mono text-xs">
+                {/* Routing Strategy */}
+                <div className="px-2.5 py-1 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-semibold flex items-center space-x-1.5">
+                  <span className="text-slate-400">Strategy:</span>
+                  <span className="capitalize text-indigo-600 dark:text-indigo-400 font-bold">
+                    {response.jev_decision.pre_retrieval.strategy}
+                  </span>
+                </div>
+
+                {/* Decision Latency */}
+                <div className="px-2.5 py-1 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-emerald-700 dark:text-emerald-300 font-semibold flex items-center space-x-1.5">
+                  <Gauge className="w-3.5 h-3.5 text-emerald-500" />
+                  <span>{response.jev_decision.total_decision_latency_ms.toFixed(2)}ms</span>
+                </div>
+
+                {/* Tokens & Cost Saved */}
+                {response.jev_decision.total_tokens_saved > 0 && (
+                  <div className="px-2.5 py-1 rounded-xl bg-emerald-100/70 dark:bg-emerald-950/70 border border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 font-bold flex items-center space-x-1.5">
+                    <Coins className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                    <span>~{response.jev_decision.total_tokens_saved} Tokens Saved</span>
+                  </div>
+                )}
+
+                {/* Post-retrieval Relevance / Answerability */}
+                {response.jev_decision.post_retrieval && (
+                  <div className={`px-2.5 py-1 rounded-xl font-semibold border flex items-center space-x-1.5 ${
+                    response.jev_decision.post_retrieval.is_answerable
+                      ? "bg-indigo-50 dark:bg-indigo-950/40 border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300"
+                      : "bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300"
+                  }`}>
+                    <span>Relevance Score: Level {response.jev_decision.post_retrieval.relevance_score}</span>
+                  </div>
+                )}
+
+                {/* Engine Mode */}
+                <div className="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-[10px] text-slate-500 font-sans ml-auto">
+                  Engine: {response.jev_decision.decision_mode}
+                </div>
+              </div>
+
+              {/* Expandable Decision Rationale Drawer */}
+              {showJevDetails && (
+                <div className="mt-2 p-3.5 rounded-2xl bg-white/60 dark:bg-slate-900/60 border border-amber-200/60 dark:border-amber-900/60 text-xs space-y-2">
+                  <div className="text-slate-700 dark:text-slate-300">
+                    <span className="font-bold text-amber-700 dark:text-amber-400">Pre-Retrieval Rationale (Choice & Noul): </span>
+                    {response.jev_decision.pre_retrieval.reasoning}
+                  </div>
+                  {response.jev_decision.post_retrieval && (
+                    <div className="text-slate-700 dark:text-slate-300">
+                      <span className="font-bold text-amber-700 dark:text-amber-400">Post-Retrieval Gating (Score & Noul): </span>
+                      {response.jev_decision.post_retrieval.relevance_legend}
+                      {response.jev_decision.post_retrieval.pruned_chunks_count > 0 && (
+                        <span className="ml-1 text-emerald-600 dark:text-emerald-400 font-semibold">
+                          (Pruned {response.jev_decision.post_retrieval.pruned_chunks_count} noisy chunk(s) to optimize context window).
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Main Answer Card */}
           <div className="rounded-3xl border border-indigo-200 dark:border-indigo-900/60 bg-gradient-to-b from-white dark:from-slate-900 to-indigo-50/30 dark:to-slate-950/40 p-6 sm:p-8 backdrop-blur-xl shadow-xl shadow-indigo-500/10">
             <div className="flex items-center justify-between pb-4 border-b border-slate-200/80 dark:border-slate-800">

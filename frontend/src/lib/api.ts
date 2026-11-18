@@ -58,6 +58,38 @@ export interface SearchResponse {
   results: SearchResultItem[];
 }
 
+export interface JevPreRetrievalDecision {
+  needs_retrieval: boolean;
+  retrieval_probability: number;
+  strategy: string;
+  confidence: number;
+  reasoning: string;
+  fast_response?: string | null;
+  latency_ms: number;
+  engine: string;
+}
+
+export interface JevPostRetrievalDecision {
+  is_answerable: boolean;
+  answerability_probability: number;
+  relevance_score: number;
+  relevance_legend: string;
+  pruned_chunks_count: number;
+  estimated_tokens_saved: number;
+  should_proceed_to_llm: boolean;
+  fast_rejection_answer?: string | null;
+  latency_ms: number;
+  engine: string;
+}
+
+export interface JevPipelineDecision {
+  pre_retrieval: JevPreRetrievalDecision;
+  post_retrieval?: JevPostRetrievalDecision | null;
+  total_decision_latency_ms: number;
+  total_tokens_saved: number;
+  decision_mode: string;
+}
+
 export interface RAGResponse {
   question: string;
   answer: string;
@@ -65,6 +97,7 @@ export interface RAGResponse {
   sources: string[];
   model_used: string;
   context_used: string;
+  jev_decision?: JevPipelineDecision | null;
 }
 
 export interface FileIndexingStatus {
@@ -169,7 +202,8 @@ export const api = {
     question: string;
     topK?: number;
     rrfK?: number;
-    searchType?: "hybrid" | "semantic" | "bm25";
+    searchType?: "auto" | "hybrid" | "semantic" | "bm25";
+    enableJev?: boolean;
     temperature?: number;
     model?: string;
     systemPrompt?: string;
@@ -181,13 +215,23 @@ export const api = {
         question: params.question,
         top_k: params.topK ?? 5,
         rrf_k: params.rrfK ?? 60,
-        search_type: params.searchType ?? "hybrid",
+        search_type: params.searchType ?? "auto",
+        enable_jev: params.enableJev ?? true,
         temperature: params.temperature ?? 0.2,
         model: params.model || undefined,
         system_prompt: params.systemPrompt || undefined,
       }),
     });
     return handleResponse<RAGResponse>(res);
+  },
+
+  async evaluateJev(question: string): Promise<{ question: string; decision: JevPipelineDecision }> {
+    const res = await fetch(`${getApiBaseUrl()}/api/v1/rag/decide`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question }),
+    });
+    return handleResponse(res);
   },
 
   // Document Management

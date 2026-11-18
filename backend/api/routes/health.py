@@ -42,6 +42,7 @@ def health_check(
 )
 def get_configuration():
     openai_ok = bool(settings.OPENAI_API_KEY and settings.OPENAI_API_KEY != "your_openai_api_key_here")
+    typesafe_ok = bool(settings.TYPESAFE_API_KEY and settings.TYPESAFE_API_KEY != "your_typesafe_api_key_here")
     return ConfigResponse(
         api_title=settings.API_TITLE,
         api_version=settings.API_VERSION,
@@ -55,5 +56,7 @@ def get_configuration():
         default_rrf_k=settings.DEFAULT_RRF_K,
         default_chunk_size=settings.DEFAULT_CHUNK_SIZE,
         default_chunk_overlap=settings.DEFAULT_CHUNK_OVERLAP,
+        jev_decision_enabled=settings.ENABLE_JEV_DECISION,
+        typesafe_api_configured=typesafe_ok,
     )
 

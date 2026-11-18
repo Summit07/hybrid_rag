@@ -12,3 +12,7 @@ if str(_PROJECT_ROOT) not in sys.path:
 
 __version__ = "1.0.0"
 
+from backend.config import settings, get_env
+
+__all__ = ["settings", "get_env", "__version__"]
+

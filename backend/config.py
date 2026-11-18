@@ -1,7 +1,7 @@
 import os
 import sys
 from pathlib import Path
-from typing import List
+from typing import List, Any
 from dotenv import load_dotenv
 
 # Ensure project root is in sys.path
@@ -9,8 +9,15 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-# Load .env file from project root if present
-load_dotenv(dotenv_path=PROJECT_ROOT / ".env")
+# Load .env file from project root or backend folder
+env_candidates = [
+    PROJECT_ROOT / ".env",
+    Path.cwd() / ".env",
+    PROJECT_ROOT / "backend" / ".env",
+]
+for env_file in env_candidates:
+    if env_file.is_file():
+        load_dotenv(dotenv_path=env_file, override=False)
 
 class Settings:
     # Project Paths
@@ -56,6 +63,8 @@ This API integrates:
     EMBEDDING_MODEL: str = os.getenv("EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2").strip()
     CHROMA_PATH: str = os.getenv("CHROMA_PATH", DEFAULT_CHROMA_PATH).strip()
     CHROMA_COLLECTION: str = os.getenv("CHROMA_COLLECTION", "hybrid_rag_demo").strip()
+    JWT_SECRET_KEY: str = os.getenv("JWT_SECRET_KEY", "hybrid_rag_secret_jwt_key_change_in_production_2026").strip()
+    JWT_SECRET_KEY: str = os.getenv("JWT_SECRET_KEY", "vpro_hybrid_rag_secret_jwt_key_change_in_production_2026").strip()
 
     # RAG & Chunking Defaults
     DEFAULT_TOP_K: int = int(os.getenv("DEFAULT_TOP_K", "5"))
@@ -66,5 +75,20 @@ This API integrates:
     # Supported File Extensions
     SUPPORTED_EXTENSIONS: List[str] = [".pdf", ".docx", ".txt", ".csv", ".xlsx"]
 
+    # Jev Fast Decision Engine Configuration (TypeSafe AI System One)
+    TYPESAFE_API_KEY: str = os.getenv("TYPESAFE_API_KEY", "").strip()
+    TYPESAFE_BASE_URL: str = os.getenv("TYPESAFE_BASE_URL", "https://api.typesafe.ai").strip()
+    ENABLE_JEV_DECISION: bool = os.getenv("ENABLE_JEV_DECISION", "true").lower() in ("true", "1", "yes")
+    JEV_ANSWERABILITY_THRESHOLD: float = float(os.getenv("JEV_ANSWERABILITY_THRESHOLD", "0.45"))
+
 settings = Settings()
+
+def get_env(key: str, default: Any = None) -> Any:
+    """
+    Fetch an environment variable dynamically, ensuring .env is loaded.
+    Usage:
+        from backend.config import get_env
+        api_key = get_env("OPENAI_API_KEY")
+    """
+    return os.getenv(key, default)
 

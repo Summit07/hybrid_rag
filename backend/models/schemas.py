@@ -157,6 +157,51 @@ class SearchResponse(BaseModel):
     results: List[SearchResultItem] = Field(..., description="Ranked retrieved evidence chunks")
 
 # ==========================================
+# Jev Decision Schemas (TypeSafe AI System One)
+# ==========================================
+
+class JevPreRetrievalDecisionSchema(BaseModel):
+    needs_retrieval: bool = Field(..., description="Whether query needs document retrieval", example=True)
+    retrieval_probability: float = Field(..., description="Jev Noul probability (0.0 to 1.0)", example=0.96)
+    strategy: str = Field(..., description="Jev Choice: 'hybrid', 'keyword', 'semantic', or 'bypass'", example="keyword")
+    confidence: float = Field(..., description="Confidence score for the selected strategy", example=0.95)
+    reasoning: str = Field(..., description="Brief rationale for the routing decision", example="Exact technical identifier detected. Routing to BM25 keyword search saves embedding time.")
+    fast_response: Optional[str] = Field(None, description="Direct answer if retrieval was bypassed")
+    latency_ms: float = Field(..., description="Decision latency in milliseconds", example=0.45)
+    engine: str = Field(..., description="'typesafe_api' or 'local_jev_fast'", example="local_jev_fast")
+
+class JevPostRetrievalDecisionSchema(BaseModel):
+    is_answerable: bool = Field(..., description="Whether retrieved context contains factual answer", example=True)
+    answerability_probability: float = Field(..., description="Jev Noul probability (0.0 to 1.0)", example=0.92)
+    relevance_score: int = Field(..., description="Jev Score: 0 (irrelevant), 1 (partial), 2 (high)", example=2)
+    relevance_legend: str = Field(..., description="Description corresponding to Jev Score level", example="Level 2: High relevance. Strong token overlap and evidence found.")
+    pruned_chunks_count: int = Field(..., description="Count of low-utility chunks pruned", example=2)
+    estimated_tokens_saved: int = Field(..., description="Tokens saved by pruning or aborting", example=450)
+    should_proceed_to_llm: bool = Field(..., description="Whether to invoke generative LLM", example=True)
+    fast_rejection_answer: Optional[str] = Field(None, description="Direct refusal if context lacks evidence")
+    latency_ms: float = Field(..., description="Decision latency in milliseconds", example=0.62)
+    engine: str = Field(..., description="'typesafe_api' or 'local_jev_fast'", example="local_jev_fast")
+
+class JevPipelineDecisionSchema(BaseModel):
+    pre_retrieval: JevPreRetrievalDecisionSchema
+    post_retrieval: Optional[JevPostRetrievalDecisionSchema] = None
+    total_decision_latency_ms: float = Field(..., description="Total time spent in Jev decision layers", example=1.07)
+    total_tokens_saved: int = Field(..., description="Total prompt tokens saved across pipeline", example=450)
+    decision_mode: str = Field(..., description="Execution mode: 'typesafe_jev' or 'local_jev_fast'", example="local_jev_fast")
+
+class JevDecisionRequest(BaseModel):
+    question: str = Field(
+        ...,
+        min_length=1,
+        description="Question to evaluate through Jev decision primitives.",
+        example="What is JWT_SECRET_KEY used for?"
+    )
+
+class JevDecisionResponse(BaseModel):
+    question: str
+    decision: JevPipelineDecisionSchema
+
+# ==========================================
 # RAG & Question Answering Schemas
 # ==========================================
 
@@ -181,10 +226,15 @@ class RAGRequest(BaseModel):
         description="RRF smoothing parameter when hybrid search is used.",
         example=60
     )
-    search_type: Literal["hybrid", "semantic", "bm25"] = Field(
-        default="hybrid",
-        description="Retrieval strategy to assemble context: 'hybrid' (recommended), 'semantic', or 'bm25'.",
-        example="hybrid"
+    search_type: Literal["auto", "hybrid", "semantic", "bm25"] = Field(
+        default="auto",
+        description="Retrieval strategy: 'auto' (Jev fast decision chooses optimal strategy), 'hybrid', 'semantic', or 'bm25'.",
+        example="auto"
+    )
+    enable_jev: bool = Field(
+        default=True,
+        description="Enable Jev fast decision engine (TypeSafe AI System One) for query routing and passage gating.",
+        example=True
     )
     temperature: float = Field(
         default=0.2,
@@ -215,6 +265,10 @@ class RAGResponse(BaseModel):
     sources: List[str] = Field(..., description="List of unique source documents used in context", example=["hybrid_rag_notes.txt"])
     model_used: str = Field(..., description="OpenAI model used for generation", example="gpt-4.1-mini")
     context_used: str = Field(..., description="Full formatted prompt context provided to the LLM")
+    jev_decision: Optional[JevPipelineDecisionSchema] = Field(
+        None,
+        description="Jev fast decision report detailing routing strategy, answerability confidence, latency, and tokens saved."
+    )
 
 # ==========================================
 # Health & System Configuration Schemas
@@ -241,6 +295,8 @@ class ConfigResponse(BaseModel):
     default_rrf_k: int = Field(..., example=60)
     default_chunk_size: int = Field(..., example=900)
     default_chunk_overlap: int = Field(..., example=150)
+    jev_decision_enabled: bool = Field(..., example=True)
+    typesafe_api_configured: bool = Field(..., example=False)
 
 class ErrorDetail(BaseModel):
     error: str = Field(..., description="Error message description", example="Unsupported file format")
