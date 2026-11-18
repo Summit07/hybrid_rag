@@ -1,10 +1,12 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from typing import Optional
+from fastapi import APIRouter, Depends, HTTPException, status, Query
 from backend.models.schemas import (
     RAGRequest,
     RAGResponse,
     JevDecisionRequest,
     JevDecisionResponse,
     JevPipelineDecisionSchema,
+    SuggestedQuestionsResponse,
 )
 from backend.dependencies import (
     get_embedding_model,
@@ -15,6 +17,7 @@ from backend.dependencies import (
 from backend.services.hybrid_search import HybridRetriever
 from backend.services.rag_service import RAGService
 from backend.services.jev_decision import JevDecisionService
+from backend.services.question_generator import QuestionGeneratorService
 
 router = APIRouter(prefix="/rag", tags=["RAG & Question Answering"])
 
@@ -129,3 +132,25 @@ def evaluate_jev_decision(payload: JevDecisionRequest):
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Jev decision evaluation failed: {exc}"
         )
+
+@router.get(
+    "/suggested-questions",
+    response_model=SuggestedQuestionsResponse,
+    summary="Get dynamically generated preset questions (up to 5)",
+    description=(
+        "Returns up to 5 suggested questions dynamically created at document indexing time "
+        "based on the indexed document content. Automatically refreshes as documents are uploaded."
+    ),
+)
+def get_suggested_rag_questions(
+    source: Optional[str] = Query(None, description="Optional document source filter"),
+    collection=Depends(get_collection),
+):
+    questions = QuestionGeneratorService.get_questions(
+        source_name=source, limit=5, collection=collection
+    )
+    return SuggestedQuestionsResponse(
+        questions=questions,
+        total=len(questions),
+        source=source or "all",
+    )

@@ -7,6 +7,12 @@ venv
 *.local
 __pycache__
 
+# Persistent Vector Store (Shared outside backend)
+chroma_db/
+backend/chroma_db/
+*.sqlite3
+suggested_questions.json
+
 node_modules
 .next
 frontend-legacy

@@ -17,6 +17,11 @@ class UploadFilesResponse(BaseModel):
     total_chunks_indexed: int = Field(..., description="Total chunks upserted across all files", example=24)
     files: List[FileIndexingStatus] = Field(..., description="Details for each uploaded file")
     errors: List[str] = Field(default=[], description="List of any errors encountered during processing")
+    suggested_questions: List[str] = Field(
+        default=[],
+        description="Dynamically generated preset questions (up to 5) created at indexing time based on document content",
+        example=["What is JWT_SECRET_KEY used for?", "Explain how BM25 and semantic search work together."]
+    )
 
 class IndexTextRequest(BaseModel):
     text: str = Field(
@@ -49,6 +54,26 @@ class IndexTextResponse(BaseModel):
     source: str = Field(..., example="hybrid_architecture_overview.txt")
     chunks_indexed: int = Field(..., example=3)
     message: str = Field(..., example="Successfully indexed 3 chunks for source 'hybrid_architecture_overview.txt'")
+    suggested_questions: List[str] = Field(
+        default=[],
+        description="Dynamically generated preset questions (up to 5) created at indexing time based on indexed text",
+        example=["What is JWT_SECRET_KEY used for?"]
+    )
+
+class SuggestedQuestionsResponse(BaseModel):
+    questions: List[str] = Field(
+        ...,
+        description="List of dynamically generated preset questions (up to 5) based on indexed documents",
+        example=[
+            "What is JWT_SECRET_KEY used for?",
+            "Explain how BM25 and semantic search work together.",
+            "Which course has the highest number of enrolled students?",
+            "What is the price of the Hybrid RAG Workshop?",
+            "What key concepts are covered in hybrid rag notes?"
+        ]
+    )
+    total: int = Field(..., description="Number of questions returned", example=5)
+    source: str = Field(..., description="Document source name or 'all'", example="all")
 
 class DocumentSummary(BaseModel):
     source: str = Field(..., description="Document source filename or identifier", example="course_catalog.csv")

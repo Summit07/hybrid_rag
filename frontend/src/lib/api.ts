@@ -122,6 +122,13 @@ export interface UploadFilesResponse {
   total_chunks_indexed: number;
   files: FileIndexingStatus[];
   errors: string[];
+  suggested_questions?: string[];
+}
+
+export interface SuggestedQuestionsResponse {
+  questions: string[];
+  total: number;
+  source: string;
 }
 
 export interface DocumentSummary {
@@ -243,6 +250,13 @@ export const api = {
       body: JSON.stringify({ question }),
     });
     return handleResponse(res);
+  },
+
+  async getSuggestedQuestions(source?: string): Promise<SuggestedQuestionsResponse> {
+    const url = new URL(`${getApiBaseUrl()}/api/v1/documents/suggested-questions`);
+    if (source) url.searchParams.append("source", source);
+    const res = await fetch(url.toString(), { cache: "no-store" });
+    return handleResponse<SuggestedQuestionsResponse>(res);
   },
 
   // Document Management

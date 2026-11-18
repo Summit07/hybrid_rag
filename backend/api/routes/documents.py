@@ -8,6 +8,7 @@ from backend.models.schemas import (
     DocumentChunksResponse,
     DeleteDocumentResponse,
     ResetCollectionResponse,
+    SuggestedQuestionsResponse,
 )
 from backend.dependencies import (
     get_embedding_model,
@@ -19,6 +20,7 @@ from backend.dependencies import (
 )
 from backend.services.document_service import DocumentService
 from backend.services.hybrid_search import HybridRetriever
+from backend.services.question_generator import QuestionGeneratorService
 from backend.config import settings
 
 router = APIRouter(prefix="/documents", tags=["Documents & Indexing"])
@@ -119,6 +121,28 @@ def list_indexed_documents(
         return doc_service.list_documents(collection)
     except Exception as exc:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to list documents: {exc}")
+
+@router.get(
+    "/suggested-questions",
+    response_model=SuggestedQuestionsResponse,
+    summary="Get dynamically generated preset questions (up to 5)",
+    description=(
+        "Returns up to 5 suggested questions dynamically generated at document indexing time "
+        "based on the indexed content. If a specific source is specified, returns questions for that document."
+    ),
+)
+def get_suggested_questions(
+    source: Optional[str] = Query(None, description="Optional document source name filter"),
+    collection=Depends(get_collection),
+):
+    questions = QuestionGeneratorService.get_questions(
+        source_name=source, limit=5, collection=collection
+    )
+    return SuggestedQuestionsResponse(
+        questions=questions,
+        total=len(questions),
+        source=source or "all",
+    )
 
 @router.get(
     "/{source_name}",

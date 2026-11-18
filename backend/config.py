@@ -80,9 +80,17 @@ This API couples enterprise-grade hybrid retrieval with **Jev Fast Decision Rout
     OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "").strip()
     OPENAI_MODEL: str = os.getenv("OPENAI_MODEL", "gpt-4.1-mini").strip()
 
-    # Vector & Storage Configuration
+    # Vector & Storage Configuration (Strictly anchored to project root outside backend folder)
     EMBEDDING_MODEL: str = os.getenv("EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2").strip()
-    CHROMA_PATH: str = os.getenv("CHROMA_PATH", DEFAULT_CHROMA_PATH).strip()
+    
+    # Always resolve CHROMA_PATH to the shared directory at project root (outside backend folder)
+    _raw_chroma: str = os.getenv("CHROMA_PATH", "").strip()
+    if not _raw_chroma or _raw_chroma in ("./chroma_db", "chroma_db", "./backend/chroma_db", "backend/chroma_db"):
+        CHROMA_PATH: str = str((PROJECT_ROOT / "chroma_db").resolve())
+    else:
+        _p = Path(_raw_chroma)
+        CHROMA_PATH: str = str((_p if _p.is_absolute() else (PROJECT_ROOT / _p)).resolve())
+
     CHROMA_COLLECTION: str = os.getenv("CHROMA_COLLECTION", "hybrid_rag_demo").strip()
     JWT_SECRET_KEY: str = os.getenv("JWT_SECRET_KEY", "vpro_hybrid_rag_secret_jwt_key_change_in_production_2026").strip()
 

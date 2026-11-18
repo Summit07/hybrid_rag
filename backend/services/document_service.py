@@ -1,6 +1,7 @@
 from typing import List, Dict, Any, Optional
 from collections import Counter
 from backend.services.ingestion import load_file, chunk_text
+from backend.services.question_generator import QuestionGeneratorService
 
 class DocumentService:
     @staticmethod
@@ -19,6 +20,7 @@ class DocumentService:
         file_results = []
         total_chunks = 0
         errors = []
+        all_suggested_questions: List[str] = []
 
         for uploaded in files:
             filename = getattr(uploaded, "filename", "unnamed")
@@ -62,6 +64,15 @@ class DocumentService:
                     "status": "success",
                     "message": f"Successfully indexed {len(chunks)} chunks"
                 })
+
+                # Dynamically generate up to 5 questions related to this indexed document
+                doc_questions = QuestionGeneratorService.generate_questions_for_text(
+                    text, filename, max_questions=5
+                )
+                QuestionGeneratorService.save_questions(filename, doc_questions)
+                for q in doc_questions:
+                    if q not in all_suggested_questions:
+                        all_suggested_questions.append(q)
             except Exception as exc:
                 err_msg = f"Failed to index '{filename}': {str(exc)}"
                 errors.append(err_msg)
@@ -80,7 +91,8 @@ class DocumentService:
             "total_files": len(files),
             "total_chunks_indexed": total_chunks,
             "files": file_results,
-            "errors": errors
+            "errors": errors,
+            "suggested_questions": all_suggested_questions[:5],
         }
 
     @staticmethod
@@ -117,11 +129,18 @@ class DocumentService:
 
         retriever.rebuild_from_chroma(collection)
 
+        # Dynamically generate up to 5 questions related to this text
+        suggested_questions = QuestionGeneratorService.generate_questions_for_text(
+            clean_text, source_name, max_questions=5
+        )
+        QuestionGeneratorService.save_questions(source_name, suggested_questions)
+
         return {
             "status": "success",
             "source": source_name,
             "chunks_indexed": len(chunks),
-            "message": f"Successfully indexed {len(chunks)} chunks for source '{source_name}'"
+            "message": f"Successfully indexed {len(chunks)} chunks for source '{source_name}'",
+            "suggested_questions": suggested_questions[:5],
         }
 
     @staticmethod
@@ -199,6 +218,7 @@ class DocumentService:
 
         collection.delete(ids=ids_to_delete)
         retriever.rebuild_from_chroma(collection)
+        QuestionGeneratorService.remove_source(source_name)
 
         return {
             "status": "success",
@@ -219,6 +239,7 @@ class DocumentService:
             metadata={"hnsw:space": "cosine"}
         )
         retriever.rebuild_from_chroma(new_collection)
+        QuestionGeneratorService.clear_all()
 
         return {
             "status": "success",

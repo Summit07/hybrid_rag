@@ -14,6 +14,7 @@ import {
   Layers,
   Database,
   PlusCircle,
+  Sparkles,
 } from "lucide-react";
 import {
   api,
@@ -41,6 +42,7 @@ export function DocumentManager() {
   const [sourceName, setSourceName] = useState("custom_knowledge.txt");
   const [indexingText, setIndexingText] = useState(false);
   const [textSuccess, setTextSuccess] = useState<string | null>(null);
+  const [textQuestions, setTextQuestions] = useState<string[]>([]);
 
   // Chunk Modal Inspection
   const [inspectSource, setInspectSource] = useState<string | null>(null);
@@ -100,6 +102,7 @@ export function DocumentManager() {
 
     setIndexingText(true);
     setTextSuccess(null);
+    setTextQuestions([]);
     setError(null);
     try {
       const result = await api.indexText({
@@ -109,6 +112,9 @@ export function DocumentManager() {
         chunkOverlap,
       });
       setTextSuccess(result.message);
+      if ((result as any).suggested_questions) {
+        setTextQuestions((result as any).suggested_questions);
+      }
       setRawText("");
       fetchStats();
     } catch (err: any) {
@@ -390,14 +396,50 @@ export function DocumentManager() {
                 </div>
               ))}
             </div>
+
+            {/* Dynamically Generated Suggested Questions from Indexing */}
+            {uploadResult.suggested_questions && uploadResult.suggested_questions.length > 0 && (
+              <div className="mt-3 pt-3 border-t border-emerald-200 dark:border-emerald-800">
+                <span className="font-bold text-emerald-800 dark:text-emerald-200 flex items-center gap-1.5 mb-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-emerald-500" />
+                  <span>Dynamically Created Preset Questions ({uploadResult.suggested_questions.length}):</span>
+                </span>
+                <ul className="space-y-1">
+                  {uploadResult.suggested_questions.map((q, idx) => (
+                    <li key={idx} className="text-xs text-emerald-900 dark:text-emerald-100 flex items-start space-x-1.5 font-sans">
+                      <span className="font-mono font-bold text-emerald-500">{idx + 1}.</span>
+                      <span>{q}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
         )}
 
         {/* Text Success Alert */}
         {textSuccess && (
-          <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs font-semibold flex items-center space-x-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" />
-            <span>{textSuccess}</span>
+          <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs font-semibold space-y-2">
+            <div className="flex items-center space-x-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" />
+              <span>{textSuccess}</span>
+            </div>
+            {textQuestions.length > 0 && (
+              <div className="pt-2 border-t border-emerald-200 dark:border-emerald-800/80 font-normal">
+                <span className="font-bold flex items-center gap-1.5 mb-1.5 text-emerald-900 dark:text-emerald-100">
+                  <Sparkles className="w-3.5 h-3.5 text-emerald-500" />
+                  <span>Dynamically Created Preset Questions ({textQuestions.length}):</span>
+                </span>
+                <ul className="space-y-1">
+                  {textQuestions.map((q, idx) => (
+                    <li key={idx} className="flex items-start space-x-1.5 text-emerald-900 dark:text-emerald-100">
+                      <span className="font-mono font-bold text-emerald-500">{idx + 1}.</span>
+                      <span>{q}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
         )}
       </div>

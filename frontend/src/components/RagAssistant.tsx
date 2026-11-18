@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Send,
   Sparkles,
@@ -18,10 +18,11 @@ import {
   Gauge,
   Coins,
   Cpu,
+  RefreshCw,
 } from "lucide-react";
 import { api, RAGResponse, SearchResultItem } from "@/lib/api";
 
-const PRESET_QUESTIONS = [
+const DEFAULT_PRESET_QUESTIONS = [
   "What is JWT_SECRET_KEY used for?",
   "Explain how BM25 and semantic search work together.",
   "Which course has the highest number of enrolled students?",
@@ -41,10 +42,34 @@ export function RagAssistant() {
   const [showRawContext, setShowRawContext] = useState(false);
   const [showJevDetails, setShowJevDetails] = useState(false);
 
+  // Dynamic Preset Questions (Generated at document indexing time)
+  const [presetQuestions, setPresetQuestions] = useState<string[]>(DEFAULT_PRESET_QUESTIONS);
+  const [loadingPresets, setLoadingPresets] = useState(false);
+  const [isDynamicPresets, setIsDynamicPresets] = useState(false);
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [response, setResponse] = useState<RAGResponse | null>(null);
   const [copied, setCopied] = useState(false);
+
+  const loadSuggestedQuestions = async () => {
+    setLoadingPresets(true);
+    try {
+      const data = await api.getSuggestedQuestions();
+      if (data.questions && data.questions.length > 0) {
+        setPresetQuestions(data.questions.slice(0, 5));
+        setIsDynamicPresets(true);
+      }
+    } catch {
+      // Retain fallback presets
+    } finally {
+      setLoadingPresets(false);
+    }
+  };
+
+  useEffect(() => {
+    loadSuggestedQuestions();
+  }, []);
 
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -124,18 +149,27 @@ export function RagAssistant() {
             </button>
           </div>
 
-          {/* Preset Chips */}
+          {/* Dynamic Preset Chips */}
           <div className="flex flex-wrap items-center gap-1.5 pt-1">
-            <span className="text-xs text-slate-500 dark:text-slate-400 flex items-center space-x-1 font-medium mr-1">
-              <HelpCircle className="w-3 h-3" />
-              <span>Suggested:</span>
-            </span>
-            {PRESET_QUESTIONS.map((q, idx) => (
+            <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center space-x-1.5 font-medium mr-1">
+              <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
+              <span>Suggested ({isDynamicPresets ? "from indexed docs" : "presets"}):</span>
+              <button
+                type="button"
+                onClick={loadSuggestedQuestions}
+                disabled={loadingPresets}
+                title="Refresh suggested questions from indexed documents"
+                className="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+              >
+                <RefreshCw className={`w-3 h-3 ${loadingPresets ? "animate-spin text-indigo-500" : ""}`} />
+              </button>
+            </div>
+            {presetQuestions.map((q, idx) => (
               <button
                 key={idx}
                 type="button"
                 onClick={() => setQuestion(q)}
-                className="text-xs px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100/60 dark:bg-slate-800/50 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:border-indigo-300 dark:hover:border-indigo-700 text-slate-700 dark:text-slate-300 transition-all font-medium"
+                className="text-xs px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-800/60 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 hover:border-indigo-300 dark:hover:border-indigo-700 text-slate-700 dark:text-slate-200 transition-all font-medium text-left shadow-sm"
               >
                 {q}
               </button>
